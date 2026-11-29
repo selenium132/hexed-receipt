@@ -2,7 +2,7 @@
 
 Paste a paragraph. Every sentence with a number or date becomes a card with a red UNSOURCED stamp. Type a source on a card and its stamp lifts. Export stays locked until every card has a source.
 
-Kiroween 2026 entry, Frankenstein category. Built with Kiro CLI.
+Kiroween 2026 entry, Costume Contest category. Built with Kiro CLI.
 
 ## Try it
 
