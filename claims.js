@@ -21,7 +21,7 @@ function splitSentences(text) {
   // Regex: find candidate sentence terminators.
   // Group 1: everything up to and including the terminator + optional closer.
   // We use a lookahead to verify the period is not a decimal point.
-  const TERM_RE = /([!?]|(?<!\d)\.(?!\d))["')]?/g;
+  const TERM_RE = /([!?]|\.(?!\d))["')]?/g;
 
   let m;
   while ((m = TERM_RE.exec(text)) !== null) {
@@ -74,6 +74,10 @@ const MONTHS_FULL =
   'January|February|March|April|May|June|July|August|September|October|November|December';
 const MONTHS_ABBR = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
 
+// Optional scale-word suffix for magnitude tokens.
+// \b ensures the scale word is not a prefix of a longer word (e.g. "millionaires").
+const SCALE = '(?:\\s*(?:thousand|million|billion|trillion)\\b)?';
+
 // Patterns ordered most-specific first (see design.md priority table)
 const TOKEN_RE = new RegExp(
   [
@@ -83,18 +87,18 @@ const TOKEN_RE = new RegExp(
     `(?:${MONTHS_FULL}|${MONTHS_ABBR})\\s+\\d{1,2}(?:,\\s*|\\s+)(?:1[89]\\d{2}|20\\d{2})`,
     // 3. Numeric date: 03/15/2024 or 3-15-2024 (m/d/yyyy or m-d-yyyy)
     '\\d{1,2}[/\\-]\\d{1,2}[/\\-]\\d{4}',
-    // 4. Currency symbol prefix: $1,200.00  €450  £50  ¥500
-    '[$€£¥]\\s*\\d[\\d,]*(?:\\.\\d+)?',
-    // 5. Currency code suffix: 1,200 USD  300 EUR  etc.
-    '\\d[\\d,]*(?:\\.\\d+)?\\s*(?:USD|EUR|GBP|JPY)\\b',
+    // 4. Currency symbol prefix: $1,200.00  €450  £50  ¥500  (+ optional scale word)
+    '[$€£¥]\\s*\\d[\\d,]*(?:\\.\\d+)?' + SCALE,
+    // 5. Currency code suffix: 1,200 USD  300 EUR  etc.  (+ optional scale word)
+    '\\d[\\d,]*(?:\\.\\d+)?\\s*(?:USD|EUR|GBP|JPY)\\b' + SCALE,
     // 6. Percentage: 12.5%  45%
     '\\d[\\d,]*(?:\\.\\d+)?%',
-    // 7. Decimal: 3.14  1,234.56
-    '\\d[\\d,]*\\.\\d+',
-    // 8. Integer / thousands-separated (also covers standalone years)
-    '\\d[\\d,]*',
+    // 7. Decimal: 3.14  1,234.56  (+ optional scale word)
+    '\\d[\\d,]*\\.\\d+' + SCALE,
+    // 8. Integer / thousands-separated (also covers standalone years)  (+ optional scale word)
+    '\\d[\\d,]*' + SCALE,
   ].join('|'),
-  'g'
+  'gi'
 );
 
 /**
@@ -147,4 +151,4 @@ function extractClaims(text) {
   return claims;
 }
 
-export { extractClaims, splitSentences };
+export { extractClaims, splitSentences, tokenise };
