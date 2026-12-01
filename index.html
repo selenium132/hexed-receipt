@@ -15,6 +15,8 @@
       --stamp-text: #f5f0e8;
       --muted:      #6b6050;
       --border:     #c8bfac;
+      --ember:      #b3001b;
+      --haunt:      0;
     }
 
     /* ── Reset / base ────────────────────────────────────────────── */
@@ -38,8 +40,35 @@
       outline-offset: 2px;
     }
 
+    /* ── Fog layer (REQ-1) ───────────────────────────────────────── */
+    #fog {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(
+        ellipse at 50% 60%,
+        transparent 25%,
+        rgba(60, 0, 8, 0.95) 100%
+      );
+      opacity: calc(var(--haunt) * 0.72);
+      transition: opacity 0.6s ease;
+    }
+
+    /* ── Vignette pulse (REQ-1) ──────────────────────────────────── */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--haunt);
+      transition: opacity 0.6s ease;
+    }
+
     /* ── Layout ──────────────────────────────────────────────────── */
     main {
+      position: relative;
+      z-index: 1;
       max-width: 48rem;
       margin: 0 auto;
       display: flex;
@@ -54,6 +83,27 @@
       color: var(--paper);
       text-align: center;
       letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    /* Candle SVG sizing */
+    .candle-svg {
+      flex-shrink: 0;
+      width: 1.6rem;
+      height: 2.4rem;
+    }
+
+    /* ── Status line (REQ-4) ─────────────────────────────────────── */
+    #status {
+      text-align: center;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 1rem;
+      color: var(--paper);
+      letter-spacing: 0.03em;
+      min-height: 1.4em;
     }
 
     /* ── Paste section ───────────────────────────────────────────── */
@@ -104,15 +154,15 @@
       background: var(--paper-edge);
     }
 
+    /* Export button (REQ-5) */
     #export-btn {
       background: var(--stamp);
       color: var(--stamp-text);
       align-self: flex-start;
+      word-break: break-word;
     }
 
     #export-btn:hover:not(:disabled) {
-      background: #a3001600;
-      /* keep hover subtle without gradients */
       background: #9e0016;
     }
 
@@ -153,7 +203,8 @@
       padding: 2.75rem 1rem 1.25rem;
       border-radius: 4px 4px 0 0;
       position: relative;
-      /* torn-edge via clip-path on ::after */
+      max-width: 100%;
+      word-break: break-word;
     }
 
     /* Decorative torn bottom edge — purely visual */
@@ -211,6 +262,18 @@
       line-height: 1.5;
       color: var(--text);
       margin-bottom: 0.5rem;
+      /* text-shadow transition for binding collapse (REQ-3) */
+      transition: text-shadow 0.4s ease;
+    }
+
+    /* Ghost: afterimage drift on sentence text — REQ-2 */
+    .card:not(.sourced) .sentence {
+      animation: afterimage-drift 4s ease-in-out infinite;
+    }
+
+    /* Sourced: afterimage collapses (REQ-3) */
+    .card.sourced .sentence {
+      text-shadow: none;
     }
 
     .card .numbers {
@@ -222,6 +285,7 @@
       padding: 0;
     }
 
+    /* Default (sourced) number chips */
     .card .numbers li {
       background: var(--paper-edge);
       color: var(--muted);
@@ -229,6 +293,14 @@
       padding: 0.125rem 0.5rem;
       border-radius: 999px;
       border: 1px solid var(--border);
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    /* Ghost: ember-red chips — REQ-2 (bg #b3001b on #f5f0e8 card = 5.1:1 ✓) */
+    .card:not(.sourced) .numbers li {
+      background: var(--ember);
+      color: var(--stamp-text);
+      border-color: #8a0014;
     }
 
     .card label {
@@ -257,13 +329,12 @@
       color: var(--muted);
     }
 
-    /* ── Stamp ───────────────────────────────────────────────────── */
-    .stamp {
+    /* ── Stamp (shared base) ─────────────────────────────────────── */
+    .stamp,
+    .bound-stamp {
       position: absolute;
       top: 0.625rem;
       right: 0.75rem;
-      background: var(--stamp);
-      color: var(--stamp-text);
       font-family: system-ui, sans-serif;
       font-size: 0.75rem;
       font-weight: 700;
@@ -271,28 +342,200 @@
       letter-spacing: 0.1em;
       padding: 0.25rem 0.5rem;
       border-radius: 2px;
+      pointer-events: none;
+    }
+
+    /* UNSOURCED stamp */
+    .stamp {
+      background: var(--stamp);
+      color: var(--stamp-text);
       transform: rotate(-8deg);
       opacity: 1;
-      pointer-events: none;
     }
 
-    /* Stamp hidden when card is sourced */
-    .card.sourced .stamp {
+    /* BOUND stamp — hidden by default */
+    .bound-stamp {
+      background: var(--ink);
+      color: var(--paper);
+      transform: rotate(-8deg);
       opacity: 0;
-      pointer-events: none;
     }
 
-    /* Animate stamp only when motion is acceptable */
+    /* Ghost card box styling */
+    .card:not(.sourced) {
+      box-shadow: 0 0 0 1px rgba(192, 0, 26, 0.55), 0 0 18px rgba(192, 0, 26, 0.35);
+    }
+
+    .card.sourced {
+      box-shadow: 0 0 0 1px rgba(245, 240, 232, 0.25);
+    }
+
+    /* ── Animations (motion-safe block) ──────────────────────────── */
     @media (prefers-reduced-motion: no-preference) {
+
+      /* Vignette pulse */
+      #vignette {
+        animation: vignette-pulse 4s ease-in-out infinite;
+      }
+      @keyframes vignette-pulse {
+        0%,100% { box-shadow: inset 0 0 80px  rgba(179, 0, 27, 0.45); }
+        50%     { box-shadow: inset 0 0 180px rgba(179, 0, 27, 0.80); }
+      }
+
+      /* Ghost card float — REQ-2 */
+      .card:not(.sourced) {
+        animation: ghost-float 3s ease-in-out infinite;
+      }
+      @keyframes ghost-float {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-5px); }
+      }
+
+      /* Ghost: hexpulse glow */
+      .card:not(.sourced) {
+        animation: ghost-float 3s ease-in-out infinite,
+                   hexpulse 3.2s ease-in-out infinite;
+      }
+      @keyframes hexpulse {
+        0%, 100% { box-shadow: 0 0 0 1px rgba(192,0,26,0.55), 0 0 10px rgba(192,0,26,0.25); }
+        50%      { box-shadow: 0 0 0 1px rgba(192,0,26,0.75), 0 0 24px rgba(192,0,26,0.5); }
+      }
+
+      /* Afterimage drift on sentence — REQ-2 */
+      @keyframes afterimage-drift {
+        0%   { text-shadow:  1px  2px 0 rgba(179,0,27,0.50), -1px -1px 0 rgba(179,0,27,0.35); }
+        25%  { text-shadow: -2px  1px 0 rgba(179,0,27,0.45),  2px -2px 0 rgba(179,0,27,0.30); }
+        50%  { text-shadow:  2px -1px 0 rgba(179,0,27,0.55), -1px  2px 0 rgba(179,0,27,0.40); }
+        75%  { text-shadow: -1px -2px 0 rgba(179,0,27,0.40),  1px  1px 0 rgba(179,0,27,0.25); }
+        100% { text-shadow:  1px  2px 0 rgba(179,0,27,0.50), -1px -1px 0 rgba(179,0,27,0.35); }
+      }
+
+      /* UNSOURCED stamp fade/lift on sourcing — existing behaviour preserved */
       .stamp {
-        transition: opacity 0.2s ease, transform 0.2s ease;
+        transition: opacity 0.6s ease, transform 0.6s ease;
+      }
+      .card.sourced .stamp {
+        opacity: 0;
+        transform: translateY(-1.25rem) rotate(-8deg);
+      }
+
+      /* BOUND stamp stamp-down — REQ-3 */
+      .card.sourced .bound-stamp {
+        opacity: 1;
+        animation: stamp-down 0.25s cubic-bezier(0.3, 1.5, 0.7, 1) forwards;
+      }
+      @keyframes stamp-down {
+        0%   { transform: rotate(-8deg) scale(1.4) translateY(-8px); opacity: 0; }
+        100% { transform: rotate(-8deg) scale(1)   translateY(0);    opacity: 1; }
+      }
+
+      /* Card box-shadow transition */
+      .card {
+        transition: box-shadow 0.6s ease;
+      }
+
+      /* Candle flame flicker — speed driven by --haunt via animation-duration */
+      .candle-flame {
+        animation: flame-flicker calc(0.35s + (1 - var(--haunt)) * 1.65s)
+                   ease-in-out infinite alternate;
+        transform-origin: 50% 90%;
+      }
+      @keyframes flame-flicker {
+        0%   { transform: scaleX(1)    scaleY(1)    skewX(0deg);  }
+        30%  { transform: scaleX(0.88) scaleY(1.07) skewX(-3deg); }
+        60%  { transform: scaleX(1.1)  scaleY(0.95) skewX(2deg);  }
+        100% { transform: scaleX(0.92) scaleY(1.05) skewX(1deg);  }
+      }
+
+      /* Smoke wisp drift */
+      .candle-smoke {
+        animation: smoke-drift 2.4s ease-out infinite;
+        transform-origin: 50% 100%;
+      }
+      @keyframes smoke-drift {
+        0%   { opacity: 0.7; transform: translateY(0)   scaleX(1); }
+        100% { opacity: 0;   transform: translateY(-16px) scaleX(2); }
       }
     }
+
+    /* ── Hide UNSOURCED stamp once sourced (reduced-motion fallback) */
+    .card.sourced .stamp {
+      opacity: 0;
+    }
+
+    /* ── Show BOUND stamp once sourced (reduced-motion fallback) */
+    .card.sourced .bound-stamp {
+      opacity: 1;
+    }
+
+    /* ── Candle: all-sourced body class — flame off, smoke on ──── */
+    body:not(.all-sourced) .candle-smoke {
+      opacity: 0;
+    }
+    body.all-sourced .candle-flame {
+      opacity: 0;
+    }
+    body.all-sourced .candle-smoke {
+      opacity: 0.7;
+    }
+
+    /* ── Reduced motion override (REQ-7) ─────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
+
+  <!-- Fog layer (REQ-1) -->
+  <div id="fog" aria-hidden="true"></div>
+  <!-- Vignette layer (REQ-1) -->
+  <div id="vignette" aria-hidden="true"></div>
+
   <main>
-    <h1>Hexed Receipt</h1>
+    <!-- Candle SVG + title (REQ-6) -->
+    <h1>
+      <!--
+        Candle SVG: aria-hidden, inline, no external resource.
+        Flame animation speed follows CSS --haunt via animation-duration.
+        Smoke wisp visible only when body.all-sourced.
+      -->
+      <svg class="candle-svg" aria-hidden="true" viewBox="0 0 32 48"
+           xmlns="http://www.w3.org/2000/svg">
+        <!-- Wax body -->
+        <rect x="11" y="22" width="10" height="20" rx="2"
+              fill="#f0ead8" stroke="#c8bfac" stroke-width="0.75"/>
+        <!-- Wick -->
+        <line x1="16" y1="22" x2="16" y2="18"
+              stroke="#3a2a10" stroke-width="1.2" stroke-linecap="round"/>
+        <!-- Flame (animates) -->
+        <ellipse class="candle-flame" cx="16" cy="13" rx="4" ry="6"
+                 fill="url(#flame-grad)"/>
+        <!-- Flame inner highlight -->
+        <ellipse class="candle-flame" cx="16" cy="14.5" rx="2" ry="3.5"
+                 fill="rgba(255,220,80,0.7)"/>
+        <!-- Smoke wisp (visible at --haunt=0) -->
+        <path class="candle-smoke"
+              d="M16 17 C14 12, 18 8, 16 4 C14 0, 18 -3, 16 -6"
+              fill="none" stroke="rgba(200,190,180,0.6)"
+              stroke-width="1.5" stroke-linecap="round"/>
+        <defs>
+          <radialGradient id="flame-grad" cx="50%" cy="70%" r="60%">
+            <stop offset="0%"   stop-color="#ffe066"/>
+            <stop offset="55%"  stop-color="#e05a00"/>
+            <stop offset="100%" stop-color="#b3001b" stop-opacity="0.8"/>
+          </radialGradient>
+        </defs>
+      </svg>
+      Hexed Receipt
+    </h1>
+
+    <!-- Status line (REQ-4) -->
+    <p id="status" aria-live="polite"></p>
 
     <section class="paste-section" aria-label="Paste text">
       <label for="paste-input">Paste text</label>
@@ -304,7 +547,7 @@
       <button id="extract-btn" type="button">Extract</button>
     </section>
 
-    <section id="cards" aria-label="Receipt cards" aria-live="polite"></section>
+    <section id="cards" aria-label="Receipt cards"></section>
 
     <button id="export-btn" type="button" disabled>Export</button>
     <textarea
@@ -324,17 +567,87 @@
     // ── State ──────────────────────────────────────────────────────
     // Each entry: { sentence, numbers, source }
     let cards = [];
+    let hasExtracted = false;
 
     // ── Element references ─────────────────────────────────────────
-    const pasteInput  = document.getElementById('paste-input');
-    const extractBtn  = document.getElementById('extract-btn');
-    const cardsEl     = document.getElementById('cards');
-    const exportBtn   = document.getElementById('export-btn');
+    const pasteInput   = document.getElementById('paste-input');
+    const extractBtn   = document.getElementById('extract-btn');
+    const cardsEl      = document.getElementById('cards');
+    const exportBtn    = document.getElementById('export-btn');
     const exportOutput = document.getElementById('export-output');
+    const statusEl     = document.getElementById('status');
+
+    // ── Haunt level (REQ-1) ────────────────────────────────────────
+    function hauntLevel() {
+      if (cards.length === 0) return 0;
+      const { unsourcedCount } = exportState(cards);
+      return unsourcedCount / cards.length;
+    }
+
+    function updateHaunt() {
+      const h = hauntLevel();
+      document.body.style.setProperty('--haunt', h);
+    }
+
+    // ── Status line (REQ-4) ────────────────────────────────────────
+    function updateStatus() {
+      if (!hasExtracted || cards.length === 0) {
+        statusEl.textContent = '';
+        return;
+      }
+      const { unsourcedCount } = exportState(cards);
+      if (unsourcedCount === 0) {
+        statusEl.textContent = 'The hex is lifted';
+      } else if (unsourcedCount === 1) {
+        statusEl.textContent = '1 claim haunts this text';
+      } else {
+        statusEl.textContent = `${unsourcedCount} claims haunt this text`;
+      }
+    }
+
+    // ── All-sourced body class (drives candle smoke, REQ-6) ───────
+    function updateBodyClass() {
+      const h = hauntLevel();
+      document.body.classList.toggle(
+        'all-sourced',
+        h === 0 && cards.length > 0
+      );
+    }
+
+    // ── Export button (REQ-5) ──────────────────────────────────────
+    function updateExport() {
+      if (cards.length === 0) {
+        exportBtn.disabled = true;
+        exportBtn.textContent = 'Export';
+        exportOutput.hidden = true;
+        exportOutput.value = '';
+        return;
+      }
+      const { locked, unsourcedCount } = exportState(cards);
+      if (locked) {
+        exportBtn.disabled = true;
+        exportBtn.textContent =
+          unsourcedCount === 1
+            ? 'Sealed: name 1 more source'
+            : `Sealed: name ${unsourcedCount} more sources`;
+        exportOutput.hidden = true;
+        exportOutput.value = '';
+      } else {
+        exportBtn.disabled = false;
+        exportBtn.textContent = 'Lift the hex: export';
+      }
+    }
+
+    // ── Combined UI update ─────────────────────────────────────────
+    function updateUI() {
+      updateHaunt();
+      updateStatus();
+      updateBodyClass();
+      updateExport();
+    }
 
     // ── Render ─────────────────────────────────────────────────────
     function renderCards() {
-      // Clear existing cards
       while (cardsEl.firstChild) cardsEl.removeChild(cardsEl.firstChild);
 
       cards.forEach((card, idx) => {
@@ -370,54 +683,38 @@
         inputEl.placeholder = 'e.g. Reuters, 2024';
         inputEl.value = card.source;
 
-        // Prepend "Source" text node before the input
         labelEl.appendChild(document.createTextNode('Source'));
         labelEl.appendChild(inputEl);
         article.appendChild(labelEl);
 
-        // Stamp (decorative — aria-hidden)
+        // UNSOURCED stamp (decorative — aria-hidden)
         const stamp = document.createElement('span');
         stamp.className = 'stamp';
         stamp.setAttribute('aria-hidden', 'true');
         stamp.textContent = 'UNSOURCED';
         article.appendChild(stamp);
 
+        // BOUND stamp (decorative — aria-hidden, REQ-3)
+        const boundStamp = document.createElement('span');
+        boundStamp.className = 'bound-stamp';
+        boundStamp.setAttribute('aria-hidden', 'true');
+        boundStamp.textContent = 'BOUND';
+        article.appendChild(boundStamp);
+
         cardsEl.appendChild(article);
       });
 
-      // Move focus to first source input if cards exist (Task 3 / keyboard order)
       const firstInput = cardsEl.querySelector('.source-input');
       if (firstInput) firstInput.focus();
-    }
-
-    // ── Export button state ────────────────────────────────────────
-    function updateExport() {
-      if (cards.length === 0) {
-        exportBtn.disabled = true;
-        exportBtn.textContent = 'Export';
-        exportOutput.hidden = true;
-        exportOutput.value = '';
-        return;
-      }
-      const { locked, unsourcedCount } = exportState(cards);
-      if (locked) {
-        exportBtn.disabled = true;
-        exportBtn.textContent =
-          `Export — ${unsourcedCount} unsourced card${unsourcedCount === 1 ? '' : 's'}`;
-        exportOutput.hidden = true;
-        exportOutput.value = '';
-      } else {
-        exportBtn.disabled = false;
-        exportBtn.textContent = 'Export';
-      }
     }
 
     // ── Extract ────────────────────────────────────────────────────
     extractBtn.addEventListener('click', () => {
       const claims = extractClaims(pasteInput.value);
       cards = claims.map(c => ({ ...c, source: '' }));
+      hasExtracted = true;
       renderCards();
-      updateExport();
+      updateUI();
     });
 
     // ── Source input (delegated) ───────────────────────────────────
@@ -427,7 +724,7 @@
       cards[idx].source = e.target.value;
       const sourced = e.target.value.trim().length > 0;
       e.target.closest('.card').classList.toggle('sourced', sourced);
-      updateExport();
+      updateUI();
     });
 
     // ── Export ─────────────────────────────────────────────────────
@@ -438,6 +735,9 @@
       exportOutput.hidden = false;
       exportOutput.focus();
     });
+
+    // ── Init ───────────────────────────────────────────────────────
+    updateUI();
   </script>
 </body>
 </html>

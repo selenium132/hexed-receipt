@@ -1,6 +1,8 @@
 # Hexed Receipt
 
-Paste a paragraph. Every sentence with a number or date becomes a card with a red UNSOURCED stamp. Type a source on a card and its stamp lifts. Export stays locked until every card has a source.
+Paste a paragraph. Every sentence with a number or date becomes a ghost card: red afterimage, UNSOURCED stamp, floating. Type a source and the ghost is bound: it settles and takes a dark BOUND stamp. The fog, the red edge of the page and the candle all follow one number, the share of claims still unsourced. Export stays sealed until it reaches zero.
+
+Live: https://hexed-receipt.pages.dev/
 
 Kiroween 2026 entry, Costume Contest category. Built with Kiro CLI.
 
@@ -22,7 +24,7 @@ npx http-server .
 npm test
 ```
 
-`node --test` runs `test/claims.test.js` and `test/lock.test.js`. No dependencies.
+`node --test` runs every file in `test/` (63 tests). No dependencies.
 
 ## Kiro spec to running code
 
@@ -32,7 +34,9 @@ The `/.kiro` folder is part of this repo and is the source of the code.
 |---|---|
 | `.kiro/specs/claim-extract/` | `claims.js` |
 | `.kiro/specs/export-lock/` | `lock.js` |
-| `.kiro/specs/receipt-ui/` | `index.html` |
+| `.kiro/specs/receipt-ui/` | `index.html` (cards, keyboard order) |
+| `.kiro/specs/haunt-ui/` | `index.html` (fog, ghost and bound states, candle, status line) |
+| `.kiro/specs/split-and-scale-fix/` | `claims.js` (bugfix: split after a year, keep "million") |
 | `.kiro/steering/` | product and tech rules the specs follow |
 
 ## License
