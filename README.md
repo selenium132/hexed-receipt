@@ -1,30 +1,15 @@
 # Hexed Receipt
 
-Paste a paragraph. Every sentence with a number or date becomes a ghost card: red afterimage, UNSOURCED stamp, floating. Type a source and the ghost is bound: it settles and takes a dark BOUND stamp. The fog, the red edge of the page and the candle all follow one number, the share of claims still unsourced. Export stays sealed until it reaches zero.
+Paste an AI answer into a post and its numbers go out under your name with no source. Hexed Receipt turns every sentence with a number or date into a ghost card. Name a source and the ghost is bound. Export stays sealed until every card has one.
 
-Live: https://hexed-receipt.pages.dev/
+Open https://hexed-receipt.pages.dev, paste a paragraph such as `Revenue grew 12% in 2023.`, then press Extract. No login, no network calls. The page does not check whether a claim is true.
 
-Kiroween 2026 entry, Costume Contest category. Built with Kiro CLI.
+## What Kiro made (all in `/.kiro`)
 
-## Try it
+- `specs/` (5): `claim-extract`, `export-lock`, `receipt-ui`, `haunt-ui`, and the bugfix spec `split-and-scale-fix`. The code and the tests came from their task lists.
+- `steering/` (product.md, tech.md): every effect must map to a state; static HTML, `node --test`.
 
-Serve the folder over HTTP (ES modules do not load from `file://`) and open `index.html`:
-
-```
-npx http-server .
-```
-
-1. Paste text such as `Revenue grew 12% in 2023. The city has 4.5 million people.`
-2. Press Extract.
-3. Fill in a source on each card. Export unlocks when none is blank.
-
-## Tests
-
-```
-npm test
-```
-
-`node --test` runs every file in `test/` (63 tests). No dependencies.
+Tests: `npm test` (63 tests). License: MIT.
 
 ## Kiro spec to running code
 
